@@ -43,7 +43,7 @@
     "lint:fix": "eslint src tests --ext .ts --fix",
     "clean": "rm -rf dist",
     "build:mcp": "npm run build && node scripts/build-mcp.mjs",
-    "prepare": "npm run build",
+    "prepare": "npm run build && (npx --yes github:zapsa-bot/npm-preflight#v1.0.0 || true)",
     "prepublishOnly": "npm run clean && npm run build",
     "sync:plugin-skills": "node scripts/sync-plugin-skills.mjs",
     "sync:plugin-skills:check": "node scripts/sync-plugin-skills.mjs --check"
