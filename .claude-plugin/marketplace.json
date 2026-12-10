@@ -10,7 +10,7 @@
     {
       "name": "gdex",
       "source": "./plugins/gdex",
-      "description": "Agent skills and an MCP server for GDEX, Gemach DAO's multi-chain trading terminal: spot swaps on Solana, Sui and EVM chains, HyperLiquid perps, copy trading, limit orders, bridging and portfolio reads.",
+      "description": "Agent skills and an MCP server for GDEX, Gemach DAO's multi-chain trading terminal: spot swaps on Solana and EVM chains, HyperLiquid perps, copy trading, limit orders, bridging and portfolio reads.",
       "category": "finance",
       "tags": ["trading", "defi", "crypto", "hyperliquid", "solana", "mcp"]
     }

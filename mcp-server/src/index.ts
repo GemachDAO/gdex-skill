@@ -210,28 +210,30 @@ server.tool(
   async ({ chain }) => {
     const chainTable = `# Supported Chains
 
-| Chain | ChainId | Spot DEXes | Perps | Bridge |
-|-------|---------|------------|-------|--------|
-| Ethereum | 1 | Uniswap v2/v3, SushiSwap v3, Odos | — | Yes |
-| Optimism | 10 | Uniswap v3, Velodrome, VelodromeCL, Odos | — | Yes |
-| BSC | 56 | PancakeSwap v2/v3, DyorSwap, Odos | — | Yes |
-| Sonic | 146 | Shadow Exchange, Wagmi, Metropolis | — | Yes |
-| Fraxtal | 252 | FraxSwap, Uniswap v3 | — | No |
-| Sei | 1329 | DragonSwap v1/v2 | — | No |
-| Avalanche | 43114 | TraderJoe (config present) | — | No |
-| Nibiru | 6900 | DexV3 | — | No |
-| Base | 8453 | Uniswap v3, BaseSwap, SushiSwap v3, Aerodrome, Odos, Arcadia Swap | — | Yes |
-| Arbitrum | 42161 | Uniswap v3, Camelot v2/v3, SushiSwap v3, Odos | — | Yes |
-| Berachain | 80094 | Kodiak | — | Yes |
-| Solana | 622112261 | Raydium CPM/CLMM, Raydium v2, Orca, Pharaoh, SpookySwap | — | Yes |
-| Sui | 1313131213 | Cetus, Bluefin, Mobius | — | Yes |
-| HyperLiquid | — (Arbitrum 42161 for deposit) | — | Native perp engine + HIP-3 perp dexes | — |
+| Chain | ChainId | Spot DEXes | Status | Bridge |
+|-------|---------|------------|--------|--------|
+| Ethereum | 1 | Uniswap v2/v3, SushiSwap v3, Odos | Active | Yes |
+| Optimism | 10 | Uniswap v3, Velodrome, VelodromeCL, Odos | Active | Yes |
+| BSC | 56 | PancakeSwap v2/v3, DyorSwap, Odos | Active | Yes |
+| Robinhood Chain | 4663 | Uniswap v2, KyberSwap | Active (no USDC; uses USDG) | Yes (LI.FI) |
+| Base | 8453 | Uniswap v3, BaseSwap, SushiSwap v3, Aerodrome, Odos, Arcadia Swap | Active | Yes |
+| Arbitrum | 42161 | Uniswap v3, Camelot v2/v3, SushiSwap v3, Odos | Active | Yes |
+| Solana | 622112261 | Raydium CPM/CLMM, Raydium v2, Orca | Active | Yes |
+| Sonic | 146 | KyberSwap route | API only: hidden on gdex.pro, no discovery or price feed, never an automatic funding source | Yes |
+| Fraxtal | 252 | Odos route | API only: hidden on gdex.pro, no discovery or price feed | No |
+| Nibiru | 6900 | — | Retired: sell and transfer out only | No |
+| Berachain | 80094 | — | Retired: sell, transfer and bridge out only | Out only |
+| Sui | 1313131213 | — | Retired: sell, transfer and bridge out only | Out only |
+| HyperLiquid | — (Arbitrum 42161 for deposit) | — | Perps (core and HIP-3 builder-DEX markets) and HIP-4 outcomes | — |
+
+Retired chains: the backend refuses buys, limit buys and incoming bridges (code CHAIN_RETIRED or "unsupported chain"); exits keep working. Sei (1329) and Avalanche (43114) are not configured and do not route.
 
 Aggregators: Raydium CPM/CLMM, Uniswap V2/V3, PancakeSwap V2/V3, SushiSwap V3, Camelot V2/V3, BaseSwap, FraxSwap, Velodrome / VelodromeCL, DragonSwap V1/V2, Kodiak, TraderJoe, Pharaoh, SpookySwap, Metropolis, Shadow Exchange, Wagmi, Mobius, DyorSwap, Cetus, Bluefin, Odos, Arcadia Swap, OmniSwap (cross-chain), DexV3 (Nibiru).
 
 **Critical notes:**
 - Solana chainId is \`622112261\`, NOT \`900\` (legacy synthetic id)
-- Sui chainId is \`1313131213\` (internal synthetic id)
+- Sui chainId is \`1313131213\` (internal synthetic id; sell-only)
+- Wallets are GDEX-managed (custodial): the backend holds the trading keys, there is no key export
 - Managed-custody sign-in chainId: \`1\` for EVM / HyperLiquid, \`622112261\` for Solana (MCP: \`gdex_connect\` does this for you)
 - \`/v1/user\` returns different managed wallets per chainId
 - Solana copy trades require sign-in with \`chainId: 622112261\`
