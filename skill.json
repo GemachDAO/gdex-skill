@@ -1,7 +1,7 @@
 {
   "name": "@gemachdao/gdex-skill",
   "version": "5.5.0",
-  "description": "Cross-chain DeFi trading skill for AI agents — spot trading, perpetual futures, portfolio management, and token discovery on Solana, Sui, and 9 EVM chains.",
+  "description": "Cross-chain DeFi trading skill for AI agents — spot trading, perpetual futures, portfolio management, and token discovery on Solana and 8 EVM chains (Ethereum, Base, Arbitrum, BSC, Optimism, Robinhood Chain, plus API-only Sonic and Fraxtal) and HyperLiquid. Sui, Nibiru and Berachain are sell-only. Trading wallets are GDEX-managed (custodial).",
   "homepage": "https://github.com/GemachDAO/gdex-skill",
   "icon": "https://gdex.pro/favicon.ico",
   "categories": [
@@ -29,7 +29,7 @@
   "actions": [
     {
       "name": "buy_token",
-      "description": "Buy a token on any supported chain (Solana, Sui, Ethereum, Base, Arbitrum, BSC, and more) using the best available DEX route.",
+      "description": "Buy a token on a supported chain (Solana, Ethereum, Base, Arbitrum, BSC, Optimism, Robinhood Chain) using the best available DEX route. Buys are refused on Sui, Nibiru and Berachain (retired: sell and withdraw only).",
       "parameters": {
         "type": "object",
         "required": [
@@ -43,7 +43,7 @@
               "string",
               "number"
             ],
-            "description": "Blockchain chain. Use 'solana', 'sui', or a ChainId number (e.g. 1=Ethereum, 8453=Base, 42161=Arbitrum, 56=BSC)."
+            "description": "Blockchain chain. Use 'solana' or a ChainId number (e.g. 1=Ethereum, 8453=Base, 42161=Arbitrum, 56=BSC, 10=Optimism, 4663=Robinhood Chain). 'sui' is accepted for sells only."
           },
           "tokenAddress": {
             "type": "string",

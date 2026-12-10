@@ -2,7 +2,7 @@
   "name": "@gemachdao/gdex-mcp-server",
   "version": "5.5.0",
   "mcpName": "io.github.GemachDAO/gdex-mcp-server",
-  "description": "MCP server for GDEX (gdex.pro): trading execution and documentation tools for AI agents on Hyperliquid, Solana, Sui and 10 EVM chains",
+  "description": "MCP server for GDEX (gdex.pro): trading execution and documentation tools for AI agents on Hyperliquid, Solana and 8 EVM chains",
   "type": "module",
   "main": "dist/index.js",
   "bin": {

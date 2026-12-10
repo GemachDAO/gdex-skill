@@ -1,7 +1,7 @@
 {
   "name": "gdex",
   "version": "5.5.0",
-  "description": "GDEX (gdex.pro) agent skills and MCP server: spot swaps on Solana, Sui and EVM chains, HyperLiquid perps, copy trading, limit orders, bridging and portfolio reads.",
+  "description": "GDEX (gdex.pro) agent skills and MCP server: spot swaps on Solana and EVM chains, HyperLiquid perps, copy trading, limit orders, bridging and portfolio reads.",
   "mcpServers": {
     "gdex": {
       "command": "npx",

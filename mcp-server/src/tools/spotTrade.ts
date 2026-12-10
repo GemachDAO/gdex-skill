@@ -31,7 +31,7 @@ const NEXT = 'Call wait_for_trade with this requestId for the result. Never resu
 export function registerSpotTradeTools(server: McpServer): void {
   server.tool(
     'buy_token',
-    'Buy a token with the chain\'s native token from the managed GDEX wallet (session-signed purchase_v2). Chains: Ethereum 1, Optimism 10, BSC 56, Sonic 146, Fraxtal 252, Robinhood 4663, Base 8453, Arbitrum 42161, Solana. Returns a requestId; follow it with wait_for_trade. To pay with USDC use usdc_buy.',
+    'Buy a token with the chain\'s native token from the managed GDEX wallet (session-signed purchase_v2). Chains: Ethereum 1, Optimism 10, BSC 56, Robinhood 4663, Base 8453, Arbitrum 42161, Solana; Sonic 146 and Fraxtal 252 still route but are hidden on gdex.pro and have no price feed. Sui, Nibiru and Berachain are retired: buys are refused. Returns a requestId; follow it with wait_for_trade. To pay with USDC use usdc_buy.',
     {
       chain: z.union([z.string(), z.number()]).describe("Chain: 'solana', 'base', or a chain id (8453=Base, 42161=Arbitrum)"),
       tokenAddress: z.string().describe('Contract address (mint on Solana) of the token to buy'),

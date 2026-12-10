@@ -10,14 +10,14 @@
                · p r o ·    powered by GEMACH
 ```
 
-**AI Agent Skill for [GDEX Pro](https://gdex.pro)** — the self-custody trading terminal by [Gemach](https://gemach.io)  
+**AI Agent Skill for [GDEX Pro](https://gdex.pro)** — the multi-chain trading terminal by [Gemach](https://gemach.io)  
 Cross-chain spot · HyperLiquid perps · Copy trading · Portfolio · Token discovery · Managed custody
 
 [![npm version](https://img.shields.io/npm/v/@gemachdao/gdex-mcp-server.svg?style=for-the-badge&label=mcp-server)](https://www.npmjs.com/package/@gemachdao/gdex-mcp-server)
 [![TypeScript](https://img.shields.io/badge/TypeScript-5.7-3178C6.svg?style=for-the-badge&logo=typescript&logoColor=white)](https://www.typescriptlang.org/)
 [![License: MIT](https://img.shields.io/badge/License-MIT-F7DF1E.svg?style=for-the-badge)](https://opensource.org/licenses/MIT)
 [![skills.sh](https://img.shields.io/badge/skills.sh-compatible-8B5CF6.svg?style=for-the-badge)](https://skills.sh)
-[![Tests](https://img.shields.io/badge/tests-103%20passing-22C55E.svg?style=for-the-badge)](#testing)
+[![Tests](https://img.shields.io/badge/tests-676%20passing-22C55E.svg?style=for-the-badge)](#testing)
 
 </div>
 
@@ -235,7 +235,7 @@ Add to your client's MCP config:
 | **Agent flow** | `gdex_status`, `gdex_add_funds`, `gdex_preview_trade`, `gdex_execute_trade`, `gdex_operation`, `gdex_positions`, `gdex_manage_position`, `gdex_preview_withdraw` | Funded/unfunded readiness, add money (Apple Pay, card or crypto) with credit confirmed from the wallet, exact previews (incl. total budgets), execution within user approval or a delegated policy, operation tracking and recovery, positions, exits and withdrawals |
 | **Replay & challenges** | `gdex_replay_trade`, `gdex_make_challenge`, `gdex_run_challenge`, `gdex_invite`, `gdex_feature_metrics` | Read-only replay of a Hyperliquid perp trade from fills, order history, funding and fresh reads; preview-then-copy practice challenges (synthetic fixtures, no private data); deterministic practice scoring with no account; the user's existing GDEX invite. None can trade or apply a referral. Local aggregate usage counts (no trade data). Flags: `GDEX_PRACTICE=off`, `GDEX_INVITES=off`, `GDEX_METRICS=off` |
 | **Auth** | `gdex_connect`, `gdex_accounts`, `gdex_disconnect`, `auth_login`, `generate_session_keypair`, `managed_sign_in`, `build_sign_in_payload` | API key login, session keys, managed custody sign-in |
-| **Spot Trading** | `buy_token`, `sell_token` | Buy/sell on Solana, Sui and 10 EVM chains (Ethereum, Base, Arbitrum, BSC and more) |
+| **Spot Trading** | `buy_token`, `sell_token` | Buy/sell on Solana and 8 EVM chains (Ethereum, Base, Arbitrum, BSC, Optimism, Robinhood Chain; Sonic and Fraxtal API-only). Sui, Nibiru and Berachain are sell-only |
 | **Perp Trading** | `open_perp_position`, `place_perp_order`, `close_perp_position`, `close_all_positions`, `cancel_perp_order`, `cancel_all_perp_orders`, `modify_perp_order`, `add_position_tpsl`, `set_leverage` (deprecated, always errors), `perp_deposit`, `perp_withdraw` | Full HyperLiquid perpetual futures — long/short, market and limit, TP/SL on entry and edited or added later; leverage up to each market's cap (40x on core BTC) |
 | **Perp Data** | `get_account_state`, `get_perp_positions`, `get_mark_price`, `get_all_mid_prices`, `get_usdc_balance`, `get_hl_open_orders`, `get_hl_trade_history`, `get_hl_spot_state`, `get_trader_leverage` | Real-time HyperLiquid account, positions, prices |
 | **Direct Execution** | `execute_cross_perp`, `execute_isolated_perp`, `execute_spot`, `direct_cancel_order` | Private-key execution — cross/isolated margin, spot, cancel |
@@ -1130,8 +1130,8 @@ const message = buildGdexSignInMessage(wallet.address, String(Date.now()), sessi
 | **Ethereum** | `1` | ETH | Uniswap V2/V3, Odos |
 | **Optimism** | `10` | ETH | Uniswap V3, Odos |
 | **BNB Smart Chain** | `56` | BNB | Uniswap V2, PancakeSwap, Odos |
-| **Sonic** | `146` | S | — |
-| **Fraxtal** | `252` | frxETH | Uniswap V3 |
+| **Sonic** | `146` | S | — (API only: hidden on gdex.pro, no discovery or price feed, not an automatic funding source) |
+| **Fraxtal** | `252` | frxETH | Uniswap V3 (API only: hidden on gdex.pro, no discovery or price feed, no bridge) |
 | **Robinhood Chain** | `4663` | ETH | Uniswap V2, KyberSwap |
 | **Nibiru** | `6900` | NIBI | — (retired from buying: sell and withdraw only) |
 | **Base** | `8453` | ETH | Uniswap V3, Odos, Arcadia |
@@ -1140,6 +1140,18 @@ const message = buildGdexSignInMessage(wallet.address, String(Date.now()), sessi
 | **Solana** | `622112261` | SOL | Raydium, Raydium V2, Orca |
 | **Sui** | `1313131213` | SUI | Cetus, Bluefin (retired from buying: sell and withdraw only) |
 | **HyperLiquid** | — (funded from Arbitrum) | USDC | Perps (core and builder-DEX markets) and HIP-4 outcomes |
+
+> **Custody.** GDEX trading wallets are custodial: the back-end holds the keys for the managed
+> wallets tied to your account and there is no key export. The control wallet and session key
+> you hold authorize actions; they do not hold the trading funds.
+>
+> **Retired chains.** The back-end refuses new buys, limit buys and incoming bridges on Sui,
+> Nibiru and Berachain (`tradingDisabledChainIds`); selling, transfers and bridging out still
+> work. Sonic and Fraxtal are a softer case: market buy, sell and withdrawal still work through
+> the API, but gdex.pro hides both chains, their discovery and price feeds are stopped (so
+> trending, charts and new limit/TP/SL triggers get no data), and their balances are never used
+> to auto-fund a trade on another chain. Active on gdex.pro: Solana, Ethereum, Base, BSC,
+> Arbitrum, Optimism and Robinhood Chain, plus HyperLiquid.
 
 > **The `ChainId` enum is wider than this table.** It also defines Avalanche (43114), Polygon
 > (137), zkSync Era (324), Linea (59144), Blast (81457) and Scroll (534352). The backend's
@@ -1154,6 +1166,7 @@ ChainId.OPTIMISM   // 10
 ChainId.BSC        // 56
 ChainId.SONIC      // 146
 ChainId.FRAXTAL    // 252
+ChainId.ROBINHOOD  // 4663
 ChainId.NIBIRU     // 6900
 ChainId.BASE       // 8453
 ChainId.ARBITRUM   // 42161
@@ -1271,7 +1284,7 @@ Gbot Backend API  (https://trade-api.gemach.io/v1)
    │  Server-side managed wallets (custody)
    │  DEX aggregation engine
    ▼
-Blockchains  (Solana · Sui · Ethereum · Base · Arbitrum · …)
+Blockchains  (Solana · Ethereum · Base · Arbitrum · BSC · …)
 ```
 
 ---

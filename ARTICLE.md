@@ -1,6 +1,6 @@
 # We Gave an AI Agent a Crypto Wallet. It Didn't Lose the Seed Phrase.
 
-### *Introducing GDEX Skill — the agent SDK for [GDEX Pro](https://gdex.pro). Your AI agent trades crypto across 11 chains (and HyperLiquid perps) while you touch grass*
+### *Introducing GDEX Skill — the agent SDK for [GDEX Pro](https://gdex.pro). Your AI agent trades crypto across Solana and EVM chains (and HyperLiquid perps) while you touch grass*
 
 ---
 
@@ -40,9 +40,9 @@ You're welcome.
 
 ## What Can Your Agent Actually Do?
 
-### 🔥 Spot Trade Across 11 Chains
+### 🔥 Spot Trade Across Chains
 
-Ethereum, Optimism, BSC, Sonic, Fraxtal, Nibiru, Base, Arbitrum, Berachain, Solana, Sui. Your agent can buy and sell tokens on all of them. With DEX routing. Automatically. Perps live on HyperLiquid — because of course they do.
+Solana, Ethereum, Base, BSC, Arbitrum, Optimism and Robinhood Chain. Your agent can buy and sell tokens on all of them. (Sui, Nibiru and Berachain are retired: sell and withdraw only. Sonic and Fraxtal are API-only.) With DEX routing. Automatically. Perps live on HyperLiquid — because of course they do.
 
 ```typescript
 const sdk = new GdexSkill();
@@ -233,7 +233,7 @@ For MCP-compatible agents (Claude, Cursor, VS Code):
 npx @gemachdao/gdex-mcp-server init --client claude
 ```
 
-That's it. Your agent now has access to 157 tools (148 execution + 9 documentation).
+That's it. Your agent now has access to 164 tools (155 execution + 9 documentation).
 
 ---
 
