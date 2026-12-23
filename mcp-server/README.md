@@ -1,4 +1,6 @@
 # GDEX MCP Server
+[![Indexed on TensorBlock MCP Index](https://mcp-index.tensorblock.co/v1/servers/github-gemachdao-gdex-skill-3d79f3a2/badge.svg)](https://www.tensorblock.co/mcp/servers/github-gemachdao-gdex-skill-3d79f3a2)
+
 
 The official [Model Context Protocol](https://modelcontextprotocol.io) server for [GDEX](https://gdex.pro), Gemach DAO's multi-chain trading terminal. It gives AI agents **164 tools**: 155 that execute trades and read account state, plus 9 documentation tools.
 
