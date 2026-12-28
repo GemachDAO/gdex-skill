@@ -123,70 +123,90 @@ interface HlClearinghouseState {
   assetPositions: Array<{ position: any }>;
 }
 
+async function readClearinghouse(user: string, dex: string): Promise<HlClearinghouseState | null> {
+  return hlInfoRequest<HlClearinghouseState | null>({ type: 'clearinghouseState', user, ...(dex ? { dex } : {}) });
+}
+
 /**
- * Get the full HyperLiquid clearinghouse state for a wallet (default dex).
- * Includes margin summary, positions, and withdrawable balance.
+ * Read a wallet on the main perp dex and every builder (HIP-3) dex; HyperLiquid answers
+ * `clearinghouseState` for one dex at a time. The main dex is always first. Any failed
+ * read rejects the whole call, so a partial answer is never mistaken for a full one.
+ */
+async function readAllClearinghouses(
+  user: string,
+): Promise<Array<{ dex: string; state: HlClearinghouseState | null }>> {
+  const listed = await hlInfoRequest<Array<{ name: string } | null>>({ type: 'perpDexs' });
+  const dexs = ['', ...listed.flatMap((d) => (d?.name ? [d.name] : []))];
+  return Promise.all(dexs.map(async (dex) => ({ dex, state: await readClearinghouse(user, dex) })));
+}
+
+function toPerpPosition(p: any): PerpPosition {
+  const sizeNum = parseFloat(p.szi);
+  return {
+    coin: p.coin,
+    side: sizeNum >= 0 ? 'long' : 'short',
+    size: Math.abs(sizeNum).toString(),
+    entryPrice: p.entryPx ?? '0',
+    markPrice: '0', // not available in clearinghouseState; use getHlMarkPrice
+    leverage: p.leverage.value,
+    liquidationPrice: p.liquidationPx ?? undefined,
+    unrealizedPnl: p.unrealizedPnl,
+    margin: p.marginUsed,
+    marginMode: p.leverage.type === 'isolated' ? 'isolated' : 'cross',
+    positionValue: p.positionValue,
+  };
+}
+
+/** Sum decimal strings; a lone value keeps its exact text. */
+function sumDecimals(values: string[]): string {
+  const nonZero = values.filter((v) => Number(v) !== 0);
+  if (nonZero.length <= 1) return nonZero[0] ?? values[0] ?? '0';
+  return String(Number(nonZero.reduce((total, v) => total + Number(v), 0).toFixed(6)));
+}
+
+/**
+ * Get the full HyperLiquid clearinghouse state for a wallet across the main perp dex
+ * and every builder (HIP-3) dex, so `xyz:NVDA` style positions are included.
+ *
+ * Margin figures are summed over the dexes. `withdrawable` covers the main dex only:
+ * collateral on a builder dex has to be moved to the main dex before it can be withdrawn.
  *
  * @throws {GdexNetworkError} when HyperLiquid cannot be reached (a failed read is never reported as an empty account)
  */
 export async function getHlAccountState(walletAddress: string): Promise<HlAccountState> {
   validateRequired(walletAddress, 'walletAddress');
-  const state = await hlInfoRequest<HlClearinghouseState | null>({ type: 'clearinghouseState', user: walletAddress });
-
-  if (!state) {
-    return {
-      accountValue: '0',
-      totalNtlPos: '0',
-      totalRawUsd: '0',
-      totalMarginUsed: '0',
-      withdrawable: '0',
-      positions: [],
-    };
-  }
-
-  const positions: PerpPosition[] = state.assetPositions.map((ap: any) => {
-    const p = ap.position;
-    const sizeNum = parseFloat(p.szi);
-    return {
-      coin: p.coin,
-      side: sizeNum >= 0 ? 'long' as const : 'short' as const,
-      size: Math.abs(sizeNum).toString(),
-      entryPrice: p.entryPx ?? '0',
-      markPrice: '0', // not available in clearinghouseState; use getHlMarkPrice
-      leverage: p.leverage.value,
-      liquidationPrice: p.liquidationPx ?? undefined,
-      unrealizedPnl: p.unrealizedPnl,
-      margin: p.marginUsed,
-      marginMode: p.leverage.type === 'isolated' ? 'isolated' as const : 'cross' as const,
-      positionValue: p.positionValue,
-    };
-  });
+  const states = await readAllClearinghouses(walletAddress);
+  const main = states[0].state;
+  const sum = (field: keyof HlClearinghouseState['marginSummary']) =>
+    sumDecimals(states.flatMap(({ state }) => state?.marginSummary?.[field] ?? []));
 
   // Withdrawable is approximately accountValue - totalMarginUsed
-  const accountVal = parseFloat(state.marginSummary.accountValue || '0');
-  const marginUsed = parseFloat(state.marginSummary.totalMarginUsed || '0');
-  const withdrawable = Math.max(0, accountVal - marginUsed).toString();
+  const accountVal = parseFloat(main?.marginSummary.accountValue || '0');
+  const marginUsed = parseFloat(main?.marginSummary.totalMarginUsed || '0');
 
   return {
-    accountValue: state.marginSummary.accountValue,
-    totalNtlPos: state.marginSummary.totalNtlPos,
-    totalRawUsd: state.marginSummary.totalRawUsd,
-    totalMarginUsed: state.marginSummary.totalMarginUsed,
-    withdrawable,
-    positions,
+    accountValue: sum('accountValue'),
+    totalNtlPos: sum('totalNtlPos'),
+    totalRawUsd: sum('totalRawUsd'),
+    totalMarginUsed: sum('totalMarginUsed'),
+    withdrawable: Math.max(0, accountVal - marginUsed).toString(),
+    positions: states.flatMap(({ state }) => (state?.assetPositions ?? []).map((ap) => toPerpPosition(ap.position))),
   };
 }
 
 /**
- * Get open perpetual positions for a wallet.
- * Convenience wrapper around getHlAccountState().
+ * Get open perpetual positions for a wallet, on the main perp dex and every builder dex.
+ * With `coin`, only that coin's dex is read (`xyz:NVDA` → `xyz`; `BTC` → main).
  */
 export async function getPerpPositions(params: GetPositionsParams): Promise<PerpPosition[]> {
-  const state = await getHlAccountState(params.walletAddress);
-  if (params.coin) {
-    return state.positions.filter((p) => p.coin.toUpperCase() === params.coin!.toUpperCase());
-  }
-  return state.positions;
+  if (!params.coin) return (await getHlAccountState(params.walletAddress)).positions;
+
+  validateRequired(params.walletAddress, 'walletAddress');
+  const coin = params.coin.trim().toUpperCase();
+  const state = await readClearinghouse(params.walletAddress, dexOf(coin));
+  return (state?.assetPositions ?? [])
+    .map((ap) => toPerpPosition(ap.position))
+    .filter((p) => p.coin.toUpperCase() === coin);
 }
 
 /**
@@ -219,24 +239,38 @@ export async function getHlMarkPrice(coin: string): Promise<number> {
   return Number.isFinite(mark) && mark > 0 ? mark : 0;
 }
 
+/** Account modes in which spot USDC already backs, and therefore already counts, perp margin. */
+const SHARED_BALANCE_MODES = new Set(['unifiedAccount', 'portfolioMargin']);
+
 /**
- * Get the USDC balance on HyperLiquid for a wallet: perp account value plus
- * spot USDC.
+ * Get the USDC balance on HyperLiquid for a wallet: spot USDC plus perp account value
+ * on the main dex and every USDC-margined builder dex.
+ *
+ * Unified and portfolio-margin accounts keep one USDC balance, reported as spot USDC, and
+ * the per-dex figures are a view of that same money. For those the spot balance is the answer.
  */
 export async function getHlUsdcBalance(walletAddress: string): Promise<number> {
   validateRequired(walletAddress, 'walletAddress');
-  const [perp, spot] = await Promise.all([
-    hlInfoRequest<HlClearinghouseState | null>({ type: 'clearinghouseState', user: walletAddress }),
+  const [mode, spot] = await Promise.all([
+    hlInfoRequest<string | null>({ type: 'userAbstraction', user: walletAddress }),
     hlInfoRequest<{ balances?: Array<{ coin: string; total: string }> } | null>({
       type: 'spotClearinghouseState',
       user: walletAddress,
     }),
   ]);
-  let total = 0;
-  if (perp?.marginSummary?.accountValue) total += parseFloat(perp.marginSummary.accountValue);
-  const usdc = spot?.balances?.find((b) => b.coin === 'USDC');
-  if (usdc?.total) total += parseFloat(usdc.total);
-  return total;
+  const spotUsdc = parseFloat(spot?.balances?.find((b) => b.coin === 'USDC')?.total ?? '0') || 0;
+  if (mode && SHARED_BALANCE_MODES.has(mode)) return spotUsdc;
+
+  const perp = await Promise.all(
+    (await readAllClearinghouses(walletAddress)).map(async ({ dex, state }) => {
+      const value = parseFloat(state?.marginSummary?.accountValue ?? '0') || 0;
+      if (!dex || value === 0) return value;
+      // Some builder dexes are margined in another stablecoin; token 0 is USDC.
+      const meta = await hlInfoRequest<{ collateralToken?: number } | null>({ type: 'meta', dex });
+      return meta?.collateralToken === 0 ? value : 0;
+    }),
+  );
+  return perp.reduce((total, value) => total + value, spotUsdc);
 }
 
 /**
