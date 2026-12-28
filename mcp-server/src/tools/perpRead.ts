@@ -5,7 +5,8 @@ import { getSdk, handleToolCall } from '../sdk.js';
 export function registerPerpReadTools(server: McpServer): void {
   server.tool(
     'get_account_state',
-    'Get full HyperLiquid account state: positions, margin, balance, withdrawable amount. No auth required.',
+    'Get full HyperLiquid account state across the main perp dex and every builder dex (xyz:NVDA etc.): positions, ' +
+      'margin, balance, and the amount withdrawable from the main dex. No auth required.',
     {
       walletAddress: z.string().describe('Wallet address to query'),
     },
@@ -17,10 +18,10 @@ export function registerPerpReadTools(server: McpServer): void {
 
   server.tool(
     'get_perp_positions',
-    'Get all open perpetual positions for a wallet on HyperLiquid. No auth required.',
+    'Get all open perpetual positions for a wallet on HyperLiquid, builder dexes (xyz:NVDA etc.) included. No auth required.',
     {
       walletAddress: z.string().describe('Wallet address to query'),
-      coin: z.string().optional().describe("Optional filter to specific asset, e.g. 'BTC'"),
+      coin: z.string().optional().describe("Optional filter to one market, e.g. 'BTC' or 'xyz:NVDA'"),
     },
     async (params) => handleToolCall(async () => {
       const sdk = getSdk();

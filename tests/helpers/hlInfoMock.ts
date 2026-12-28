@@ -18,7 +18,10 @@ const EMPTY_STATE = {
 export interface HlInfoMock {
   /** Every request body sent, in order. */
   calls: Body[];
-  setState(state: unknown): void;
+  /** Main-dex state, or a builder dex's when `dex` is given (which also lists that dex). */
+  setState(state: unknown, dex?: string, collateralToken?: number): void;
+  /** Account mode (`userAbstraction`); 'disabled' keeps spot and perp balances separate. */
+  setMode(mode: string): void;
   setSpot(state: unknown): void;
   setOpenOrders(orders: unknown): void;
   setAllMids(mids: unknown): void;
@@ -31,6 +34,8 @@ export interface HlInfoMock {
 
 export function installHlInfoMock(): HlInfoMock {
   let state: unknown = EMPTY_STATE;
+  const builder: Record<string, { state: unknown; collateralToken: number }> = {};
+  let mode = 'disabled';
   let spot: unknown = { balances: [] };
   let openOrders: unknown = [];
   let allMids: unknown = {};
@@ -44,7 +49,10 @@ export function installHlInfoMock(): HlInfoMock {
     const failure = failures.get(body.type);
     if (failure) throw failure;
     switch (body.type) {
-      case 'clearinghouseState': return state;
+      case 'clearinghouseState': return body.dex ? builder[String(body.dex)]?.state ?? EMPTY_STATE : state;
+      case 'perpDexs': return [null, ...Object.keys(builder).map((name) => ({ name }))];
+      case 'meta': return { universe: [], collateralToken: builder[String(body.dex)]?.collateralToken ?? 0 };
+      case 'userAbstraction': return mode;
       case 'spotClearinghouseState': return spot;
       case 'openOrders': return openOrders;
       case 'allMids': return allMids;
@@ -62,7 +70,11 @@ export function installHlInfoMock(): HlInfoMock {
 
   return {
     calls,
-    setState: (v) => { state = v; },
+    setState: (v, dex, collateralToken = 0) => {
+      if (dex) builder[dex] = { state: v, collateralToken };
+      else state = v;
+    },
+    setMode: (v) => { mode = v; },
     setSpot: (v) => { spot = v; },
     setOpenOrders: (v) => { openOrders = v; },
     setAllMids: (v) => { allMids = v; },

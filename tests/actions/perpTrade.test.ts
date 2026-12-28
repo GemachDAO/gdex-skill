@@ -89,6 +89,64 @@ describe('perpTrade', () => {
     mock.cancelOrder.mockResolvedValue({ status: 'ok' });
   });
 
+  describe('builder-dex (HIP-3) accounts, issue #73', () => {
+    const dexState = (coin: string, accountValue: string, marginUsed: string) => ({
+      marginSummary: { accountValue, totalNtlPos: '1000', totalRawUsd: accountValue, totalMarginUsed: marginUsed },
+      assetPositions: [{
+        position: {
+          coin, szi: '1.5', entryPx: '180', leverage: { value: 10, type: 'isolated' }, liquidationPx: null,
+          unrealizedPnl: '1', marginUsed, positionValue: '1000',
+        },
+      }],
+    });
+
+    beforeEach(() => {
+      hlInfo.setState(dexState('BTC', '100.5', '40'));
+      hlInfo.setState(dexState('xyz:NVDA', '60.25', '60.25'), 'xyz');
+      hlInfo.setState(dexState('flx:GOLD', '7', '5'), 'flx', 360);
+      hlInfo.setSpot({ balances: [{ coin: 'USDC', total: '200' }] });
+    });
+
+    it('reports positions and margin from every dex', async () => {
+      const state = await getHlAccountState('0x1');
+      expect(state.positions.map((p) => p.coin)).toEqual(['BTC', 'xyz:NVDA', 'flx:GOLD']);
+      expect(state).toMatchObject({ accountValue: '167.75', totalNtlPos: '3000', totalMarginUsed: '105.25' });
+    });
+
+    it('counts only main-dex money as withdrawable', async () => {
+      expect((await getHlAccountState('0x1')).withdrawable).toBe('60.5');
+    });
+
+    it.each(['xyz:NVDA', 'XYZ:nvda'])('finds %s with one read of its own dex', async (coin) => {
+      const positions = await getPerpPositions({ walletAddress: '0x1', coin });
+      expect(positions).toMatchObject([{ coin: 'xyz:NVDA', side: 'long', size: '1.5' }]);
+      expect(hlInfo.calls).toEqual([{ type: 'clearinghouseState', user: '0x1', dex: 'xyz' }]);
+    });
+
+    it('lists builder positions when no coin is given', async () => {
+      expect(await getPerpPositions({ walletAddress: '0x1' })).toHaveLength(3);
+    });
+
+    it('rejects rather than leaving out a dex it could not read', async () => {
+      const request = require('../../src/utils/hlInfo').hlInfoRequest as jest.Mock;
+      const answer = request.getMockImplementation()!;
+      request.mockImplementation(async (body: { type: string; dex?: string }) => {
+        if (body.dex === 'xyz') throw new Error('xyz unavailable');
+        return answer(body);
+      });
+      await expect(getPerpPositions({ walletAddress: '0x1' })).rejects.toThrow('xyz unavailable');
+    });
+
+    it('adds USDC-margined dexes to the balance and skips other collateral', async () => {
+      expect(await getHlUsdcBalance('0x1')).toBeCloseTo(360.75, 6);
+    });
+
+    it.each(['unifiedAccount', 'portfolioMargin'])('does not count the same USDC twice in %s mode', async (mode) => {
+      hlInfo.setMode(mode);
+      expect(await getHlUsdcBalance('0x1')).toBe(200);
+    });
+  });
+
   // ── Read operations (HyperLiquid info API) ──────────────────────────────────────
 
   describe('getHlAccountState', () => {
@@ -119,7 +177,7 @@ describe('perpTrade', () => {
 
       const state = await getHlAccountState('0x1234');
 
-      expect(hlInfo.calls).toEqual([{ type: 'clearinghouseState', user: '0x1234' }]);
+      expect(hlInfo.calls).toEqual([{ type: 'perpDexs' }, { type: 'clearinghouseState', user: '0x1234' }]);
       expect(state.accountValue).toBe('1000.50');
       expect(state.withdrawable).toBe('950.5');
       expect(state.positions).toHaveLength(1);
